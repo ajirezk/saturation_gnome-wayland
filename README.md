@@ -1,150 +1,151 @@
 # gnome-saturation
 
-**Автор:** ajirez
+**Author:** ajirez
 
-Глобальная насыщенность цвета (saturation) для **GNOME на Wayland с AMD GPU**.
+Global color saturation control for **GNOME on Wayland with AMD GPU**.
 
-В GNOME 50 убрали X11, а у Wayland нет пользовательского API для насыщенности.
-`libvibrant` работает только на X11, `nVibrant` — только если экран подключён к NVIDIA.
-На ноутбуках с AMD iGPU (включая ASUS TUF, большинство Ryzen-ноутов без MUX) ничего из готового не работает.
+GNOME 50 dropped X11 support, and Wayland has no user-level API for saturation.
+`libvibrant` only works on X11; `nVibrant` only works if the screen is driven by NVIDIA.
+On laptops with an AMD iGPU (most Ryzen laptops without a MUX switch — ASUS TUF, ROG,
+Lenovo Legion, etc.) none of the existing tools work.
 
-Этот проект внедряет матрицу насыщенности (CTM — Color Transformation Matrix) **прямо
-внутрь процесса `gnome-shell`** через `LD_PRELOAD`-хук на `drmModeAtomicCommit`.
-Это обходит ограничение DRM master, потому что код работает уже внутри композитора.
+This project injects a saturation matrix (CTM — Color Transformation Matrix) **directly
+inside the `gnome-shell` process** via an `LD_PRELOAD` hook on `drmModeAtomicCommit`.
+This bypasses the DRM master restriction because the code runs inside the compositor itself.
 
-## Для каких ноутбуков / ПК это подходит
+## Supported hardware
 
-**Подходит, если выполнены ВСЕ условия:**
+**Works if ALL of these are true:**
 
-- Десктоп **GNOME на Wayland** (GNOME 45+, проверено на GNOME 50).
-- Экран ведёт **AMD GPU** (iGPU или дискретка). Это можно проверить так:
+- Desktop environment: **GNOME on Wayland** (GNOME 45+, tested on GNOME 50).
+- The screen is driven by an **AMD GPU** (iGPU or discrete). Check with:
   ```bash
   ls -l /sys/class/drm/card*-eDP-1/device/driver 2>/dev/null
-  # должно содержать "amdgpu"
+  # the link should resolve to "amdgpu"
   ```
-- Драйвер `amdgpu` (стандарт во всех современных дистрибутивах).
-- DE — именно GNOME (Mutter). KDE/Hyprland/Sway не поддерживаются — у них своя
-  логика композитора, для них есть отдельные тулзы.
+- `amdgpu` kernel driver (default in all modern distributions).
+- DE is GNOME (Mutter). KDE / Hyprland / Sway are not supported — they have their own
+  compositor logic and dedicated tools.
 
-**Конкретные примеры подходящих ноутбуков:**
+**Examples of supported laptops / PCs:**
 
-- ASUS TUF Gaming A15 / A17 (Ryzen + AMD Radeon, **без MUX-переключателя**) —
-  основная цель. На таких ноутах экран жёстко привязан к AMD iGPU, даже если есть
+- ASUS TUF Gaming A15 / A17 (Ryzen + AMD Radeon, **no MUX switch**) — primary target.
+  On these laptops the screen is hard-wired to the AMD iGPU, even if there is also an
   NVIDIA dGPU.
-- ASUS ROG / Zephyrus / Strix без MUX (Ryzen + AMD iGPU + опциональная NVIDIA).
-- Lenovo Legion / IdeaPad с Ryzen и AMD iGPU.
-- Любой ноутбук с APU AMD (Ryzen 4000/5000/6000/7000/8000-серии), если экран идёт
-  через iGPU.
-- Стационарные ПК с видеокартами AMD Radeon (RX 500/5000/6000/7000-серии).
-- Steam Deck (там как раз AMD APU + Wayland).
+- ASUS ROG / Zephyrus / Strix without a MUX (Ryzen + AMD iGPU + optional NVIDIA dGPU).
+- Lenovo Legion / IdeaPad with Ryzen and AMD iGPU.
+- Any laptop with an AMD APU (Ryzen 4000 / 5000 / 6000 / 7000 / 8000 series) where the
+  panel is driven by the iGPU.
+- Desktops with AMD Radeon GPUs (RX 500 / 5000 / 6000 / 7000 series).
+- Steam Deck (AMD APU + Wayland).
 
-**НЕ подходит:**
+**Not supported:**
 
-- Ноутбуки с **MUX-переключателем в режиме NVIDIA** или чисто NVIDIA-ноуты
-  (экран ведёт NVIDIA) — для них смотри [nVibrant](https://github.com/Tar-Minyatur/nvibrant).
-- Чисто Intel iGPU (UHD/Iris) — у них другой драйвер, хук не сработает (нужна
-  ветка под `i915`, её здесь нет).
-- KDE Plasma — в KDE есть свои настройки цвета через `kwin`.
-- X11-сессии — там работает `vibrant` / `libvibrant`.
+- Laptops with a MUX switch set to NVIDIA, or pure-NVIDIA laptops where the screen is
+  driven by NVIDIA. Use [nVibrant](https://github.com/Tar-Minyatur/nvibrant) instead.
+- Pure Intel iGPU (UHD / Iris) — uses a different driver (`i915`); this hook does not
+  cover it.
+- KDE Plasma — KDE has its own color settings via `kwin`.
+- X11 sessions — use `vibrant` / `libvibrant`.
 
-## Зависимости
+## Dependencies
 
-- `gcc`, `libdrm` с заголовками.
+- `gcc`, `libdrm` headers.
   - Arch: `sudo pacman -S --needed base-devel libdrm`
   - Fedora: `sudo dnf install gcc libdrm-devel`
-  - Debian/Ubuntu: `sudo apt install build-essential libdrm-dev`
+  - Debian / Ubuntu: `sudo apt install build-essential libdrm-dev`
 
-## Установка
-
-**1. Склонировать репу:**
+## Installation
 
 ```bash
-git clone https://github.com/<твой-юзер>/gnome-saturation.git
+git clone https://github.com/ajirez/gnome-saturation.git
 cd gnome-saturation
+./install.sh 180
 ```
 
-**2. Поставить зависимости** (одна команда из раздела «Зависимости» выше под твой дистрибутив).
+The argument is the saturation level as a percentage:
 
-**3. Запустить установщик** с нужным значением насыщенности:
+| value | effect                            |
+|-------|-----------------------------------|
+| `100` | neutral (same as no hook)         |
+| `150` | mild boost                        |
+| `180` | strong boost (recommended start)  |
+| `200` | maximum useful                    |
+| `0`   | grayscale                         |
 
-```bash
-./install.sh 180          # как проценты: 180 = 1.8x
-# или
-./install.sh 1.8          # десятичная форма тоже работает
-```
+Decimal form (`./install.sh 1.8`) also works.
 
-Шкала значений (в процентах):
-- `100` — нейтрально (как без хука).
-- `150` — мягкое усиление.
-- `180` — заметное усиление (рекомендую начать с этого).
-- `200` — максимум полезного.
-- `0` — чёрно-белое.
-
-Что делает `install.sh`:
-1. Компилирует `libsaturation.c` → `~/.local/lib/libsaturation.so`.
-2. Ставит команду `saturation` → `~/.local/bin/saturation`.
-3. Создаёт systemd drop-in
+What `install.sh` does:
+1. Compiles `libsaturation.c` → `~/.local/lib/libsaturation.so`.
+2. Installs the `saturation` command → `~/.local/bin/saturation`.
+3. Creates a systemd drop-in at
    `~/.config/systemd/user/org.gnome.Shell@user.service.d/saturation.conf`
-   с правильным путём для **твоего** `$HOME` и выбранным значением.
-4. Делает `systemctl --user daemon-reload`.
+   with the correct path for **your** `$HOME` and the chosen value.
+4. Runs `systemctl --user daemon-reload`.
 
-> Если `~/.local/bin` не в `PATH` — добавь в `~/.bashrc` / `~/.zshrc`:
-> `export PATH="$HOME/.local/bin:$PATH"` (для fish: `fish_add_path ~/.local/bin`).
+> If `~/.local/bin` is not in your `PATH`, add it:
+> - bash / zsh: `export PATH="$HOME/.local/bin:$PATH"` in `~/.bashrc` / `~/.zshrc`
+> - fish: `fish_add_path ~/.local/bin`
 
-**4. Полный logout и login обратно.** Не Ctrl+Alt+Backspace, не перезапуск Mutter —
-именно выйти из сессии GNOME и войти заново (или ребут). Иначе `LD_PRELOAD`
-не подхватится gnome-shell.
+**After installing, log out and log back in** (full GNOME session restart — not
+`Ctrl+Alt+Backspace`, not a Mutter restart). `LD_PRELOAD` only takes effect when
+`gnome-shell` is started fresh by systemd.
 
-## Изменить значение в любой момент
+## Changing the saturation later
 
-После установки доступна команда `saturation`:
+Once installed, use the `saturation` command:
 
 ```bash
-saturation              # показать текущее значение
-saturation 100          # нейтрально
+saturation              # show current value
+saturation 100          # neutral
 saturation 150          # 1.5x
 saturation 200          # 2.0x
-saturation 0            # ч/б
-saturation 1.8          # десятичная форма тоже работает
+saturation 0            # grayscale
+saturation 1.8          # decimal form also accepted
 ```
 
-После каждого изменения — **logout и login** (требование `LD_PRELOAD`).
+Each change requires a logout / login cycle (an `LD_PRELOAD` requirement, not a
+limitation of this tool).
 
-## Проверка, что работает
+## Verifying it works
 
 ```bash
 journalctl --user -b 0 | grep libsaturation
 ```
 
-Должно быть видно `init saturation=…`, несколько `inactive, skipping`, один
-`ARMED (active)` и `cached 1 active CRTCs`.
+You should see lines like `init saturation=…`, a few `inactive, skipping`, one
+`ARMED (active)`, and `cached 1 active CRTCs`.
 
-## Удалить
+## Uninstall
 
 ```bash
 ./uninstall.sh
 ```
 
-## Если после логина чёрный экран
+Removes the `.so`, the `saturation` command, and the systemd drop-in.
 
-Это бывает, если что-то сломалось в хуке. Восстановление:
+## Recovery if you get a black screen after login
 
-1. `Ctrl+Alt+F2` → войти в TTY.
-2. `rm -rf ~/.config/systemd/user/org.gnome.Shell@user.service.d/`
+This shouldn't happen with the current code, but if a future change breaks something:
+
+1. Switch to a TTY: `Ctrl+Alt+F2` and log in.
+2. Remove the drop-in: `rm -rf ~/.config/systemd/user/org.gnome.Shell@user.service.d/`
 3. `reboot`.
 
-Сама `.so` без systemd-конфига ничего не делает.
+The `.so` file by itself is harmless without the systemd wiring.
 
-## Как это работает (коротко)
+## How it works (short version)
 
-- `gnome-shell` (Mutter) держит DRM master, поэтому внешние тулзы получают `EACCES`.
-- `LD_PRELOAD` подменяет `drmModeAtomicCommit` внутри процесса gnome-shell.
-- На каждом коммите хук добавляет CTM blob с матрицей насыщенности к активному CRTC.
-- Фильтр `mode_valid && buffer_id != 0` — обязателен: если попытаться навесить CTM на
-  неактивный CRTC, ядро вернёт `EINVAL` на каждый flip → чёрный экран.
-- `LD_PRELOAD` через `~/.config/environment.d/` **не доходит** до gnome-shell — GDM его срезает.
-  Поэтому ставится через systemd drop-in на `org.gnome.Shell@user.service`.
+- `gnome-shell` (Mutter) holds DRM master, so external tools get `EACCES` when they try
+  to set DRM properties.
+- `LD_PRELOAD` overrides `drmModeAtomicCommit` from inside the gnome-shell process.
+- On every commit, the hook attaches a CTM blob (a saturation matrix) to the active CRTC.
+- The filter `mode_valid && buffer_id != 0` is mandatory: attaching CTM to an inactive
+  CRTC makes the kernel reject every page flip with `EINVAL` → black screen.
+- `LD_PRELOAD` set via `~/.config/environment.d/` does **not** reach gnome-shell — GDM
+  strips it. The systemd drop-in on `org.gnome.Shell@user.service` is the only path
+  that works.
 
-## Лицензия
+## License
 
-MIT, © 2026 ajirez. См. файл `LICENSE`.
+MIT, © 2026 ajirez. See `LICENSE`.
