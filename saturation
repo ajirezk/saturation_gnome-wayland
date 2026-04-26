@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# saturation — change global GNOME Wayland saturation value.
+# Author: ajirez
+#
+# Usage:
+#   saturation              # show current value
+#   saturation 100          # neutral (1.0x)
+#   saturation 150          # 1.5x
+#   saturation 200          # 2.0x (max useful)
+#   saturation 0            # grayscale
+#   saturation 1.8          # decimal form also accepted
+#
+# After changing the value: log out and log back in to apply.
+
+set -euo pipefail
+
+CONF="$HOME/.config/systemd/user/org.gnome.Shell@user.service.d/saturation.conf"
+
+if [ ! -f "$CONF" ]; then
+    echo "saturation: not installed. Run install.sh from gnome-saturation first." >&2
+    exit 1
+fi
+
+if [ $# -eq 0 ]; then
+    cur=$(grep -oP '^Environment=LIBSAT_VALUE=\K.*' "$CONF" || echo "?")
+    echo "current saturation: $cur"
+    echo "usage: saturation <value>   (e.g. 100, 150, 200, or 1.8)"
+    exit 0
+fi
+
+if [ $# -ne 1 ]; then
+    echo "usage: saturation <value>" >&2
+    exit 1
+fi
+
+input="$1"
+
+if [[ "$input" =~ ^[0-9]+$ ]]; then
+    value=$(awk -v v="$input" 'BEGIN { printf "%.3f", v / 100 }')
+elif [[ "$input" =~ ^[0-9]+\.[0-9]+$ ]]; then
+    value="$input"
+else
+    echo "saturation: invalid value '$input' (use a number like 150 or 1.5)" >&2
+    exit 1
+fi
+
+tmp=$(mktemp)
+awk -v v="$value" '
+    /^Environment=LIBSAT_VALUE=/ { print "Environment=LIBSAT_VALUE=" v; next }
+    { print }
+' "$CONF" > "$tmp"
+mv "$tmp" "$CONF"
+
+systemctl --user daemon-reload
+
+echo "saturation set to $value"
+echo "log out and log back in to apply."
