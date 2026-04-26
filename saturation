@@ -14,33 +14,45 @@
 
 set -euo pipefail
 
+if [ -t 1 ] && [ "${NO_COLOR:-}" = "" ]; then
+    C_R=$'\033[31m'; C_G=$'\033[32m'; C_Y=$'\033[33m'
+    C_C=$'\033[36m'; C_BOLD=$'\033[1m'; C_DIM=$'\033[2m'; C_RST=$'\033[0m'
+else
+    C_R=""; C_G=""; C_Y=""; C_C=""; C_BOLD=""; C_DIM=""; C_RST=""
+fi
+
+ok()   { printf "%s✓%s %s\n" "$C_G" "$C_RST" "$1"; }
+err()  { printf "%s✗%s %s\n" "$C_R" "$C_RST" "$1" >&2; }
+warn() { printf "%s!%s %s\n" "$C_Y" "$C_RST" "$1"; }
+
 CONF="$HOME/.config/systemd/user/org.gnome.Shell@user.service.d/saturation.conf"
 
 if [ ! -f "$CONF" ]; then
-    echo "saturation: not installed. Run install.sh from gnome-saturation first." >&2
+    err "saturation is not installed."
+    printf "  %sRun ./install.sh from the gnome-saturation repo first.%s\n" "$C_DIM" "$C_RST" >&2
     exit 1
 fi
 
 if [ $# -eq 0 ]; then
     cur=$(grep -oP '^Environment=LIBSAT_VALUE=\K.*' "$CONF" || echo "?")
-    echo "current saturation: $cur"
-    echo "usage: saturation <value>   (e.g. 100, 150, 200, or 1.8)"
+    printf "current saturation: %s%s%s\n" "$C_BOLD" "$cur" "$C_RST"
+    printf "usage: %ssaturation <value>%s   (e.g. 100, 150, 200, or 1.8)\n" "$C_C" "$C_RST"
     exit 0
 fi
 
 if [ $# -ne 1 ]; then
-    echo "usage: saturation <value>" >&2
+    err "usage: saturation <value>"
     exit 1
 fi
 
 input="$1"
-
 if [[ "$input" =~ ^[0-9]+$ ]]; then
     value=$(awk -v v="$input" 'BEGIN { printf "%.3f", v / 100 }')
 elif [[ "$input" =~ ^[0-9]+\.[0-9]+$ ]]; then
     value="$input"
 else
-    echo "saturation: invalid value '$input' (use a number like 150 or 1.5)" >&2
+    err "invalid value '$input'"
+    printf "  %suse a number like 150 or 1.5%s\n" "$C_DIM" "$C_RST" >&2
     exit 1
 fi
 
@@ -53,5 +65,5 @@ mv "$tmp" "$CONF"
 
 systemctl --user daemon-reload
 
-echo "saturation set to $value"
-echo "log out and log back in to apply."
+ok "saturation set to ${C_BOLD}${value}${C_RST}"
+warn "log out and log back in to apply"
