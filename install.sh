@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Author: ajirez
+# Author: ajirezk
 set -euo pipefail
 
 if [ -t 1 ] && [ "${NO_COLOR:-}" = "" ]; then
@@ -18,10 +18,10 @@ err()    { printf "      %s✗%s %s\n" "$C_R"  "$C_RST" "$1" >&2; }
 hint()   { printf "        %s%s%s\n" "$C_DIM" "$1" "$C_RST"; }
 
 banner() {
-    printf "\n%s%s┌─────────────────────────────────────────────┐%s\n" "$C_M" "$C_BOLD" "$C_RST"
-    printf "%s%s│%s   %sgnome-saturation%s — installer  by ajirez   %s%s│%s\n" \
+    printf "\n%s%s┌──────────────────────────────────────────────┐%s\n" "$C_M" "$C_BOLD" "$C_RST"
+    printf "%s%s│%s   %sgnome-saturation%s — installer  by ajirezk   %s%s│%s\n" \
         "$C_M" "$C_BOLD" "$C_RST" "$C_BOLD" "$C_RST" "$C_M$C_BOLD" "" "$C_RST"
-    printf "%s%s└─────────────────────────────────────────────┘%s\n" "$C_M" "$C_BOLD" "$C_RST"
+    printf "%s%s└──────────────────────────────────────────────┘%s\n" "$C_M" "$C_BOLD" "$C_RST"
 }
 
 spinner() {
@@ -52,7 +52,7 @@ trap 'on_err $LINENO' ERR
 
 banner
 
-# ── parse value ───────────────────────────────────────────────────────────────
+# ── parse value ────────────────────────────────────────────────────────────────
 SAT_INPUT="${1:-180}"
 if [[ "$SAT_INPUT" =~ ^[0-9]+$ ]]; then
     SAT=$(awk -v v="$SAT_INPUT" 'BEGIN { printf "%.3f", v / 100 }')
@@ -64,7 +64,7 @@ else
     fatal "Bad argument."
 fi
 
-# ── paths ─────────────────────────────────────────────────────────────────────
+# ── paths ──────────────────────────────────────────────────────────────────────
 LIB_DIR="$HOME/.local/lib"
 LIB_PATH="$LIB_DIR/libsaturation.so"
 BIN_DIR="$HOME/.local/bin"
@@ -73,7 +73,7 @@ SERVICE_DIR="$HOME/.config/systemd/user/org.gnome.Shell@user.service.d"
 CONF_PATH="$SERVICE_DIR/saturation.conf"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# ── step 1: dependencies ──────────────────────────────────────────────────────
+# ── step 1: dependencies ───────────────────────────────────────────────────────
 step 1 "Checking dependencies"
 
 if command -v gcc >/dev/null 2>&1; then
@@ -96,7 +96,7 @@ else
     fatal "Missing libdrm headers."
 fi
 
-# ── step 2: compile ───────────────────────────────────────────────────────────
+# ── step 2: compile ────────────────────────────────────────────────────────────
 step 2 "Compiling libsaturation.so"
 
 mkdir -p "$LIB_DIR" "$BIN_DIR" "$SERVICE_DIR"
@@ -116,7 +116,7 @@ fi
 rm -f "$LOG"
 ok "compiled → $LIB_PATH"
 
-# ── step 3: command + drop-in ─────────────────────────────────────────────────
+# ── step 3: command + drop-in ──────────────────────────────────────────────────
 step 3 "Installing command and systemd drop-in"
 
 install -m 0755 "$SRC_DIR/saturation" "$BIN_PATH"
@@ -131,14 +131,14 @@ EOF
 ok "wrote drop-in → $CONF_PATH"
 ok "saturation value set to ${C_BOLD}${SAT}${C_RST}"
 
-# ── step 4: reload ────────────────────────────────────────────────────────────
+# ── step 4: reload ─────────────────────────────────────────────────────────────
 step 4 "Reloading systemd"
 systemctl --user daemon-reload
 ok "user systemd reloaded"
 
 trap - ERR
 
-# ── done ──────────────────────────────────────────────────────────────────────
+# ── done ───────────────────────────────────────────────────────────────────────
 case ":$PATH:" in
     *":$BIN_DIR:"*) IN_PATH=1 ;;
     *)              IN_PATH=0 ;;
@@ -148,7 +148,7 @@ printf "\n%s%s ✓ Installation complete%s — saturation set to %s%s%s\n\n" \
     "$C_G" "$C_BOLD" "$C_RST" "$C_BOLD" "$SAT" "$C_RST"
 
 printf "%sNext steps:%s\n" "$C_BOLD" "$C_RST"
-printf "  • %sLog out and log back in%s to apply.\n" "$C_BOLD" "$C_RST"
+printf "  • %sReboot the computer (`reboot`)%s to apply.\n" "$C_BOLD" "$C_RST"
 printf "  • Change later:   %ssaturation 150%s   (or 100, 200, 0, 1.8…)\n" "$C_C" "$C_RST"
 printf "  • Verify:         %sjournalctl --user -b 0 | grep libsaturation%s\n" "$C_DIM" "$C_RST"
 printf "  • Remove:         %s./uninstall.sh%s\n\n" "$C_C" "$C_RST"

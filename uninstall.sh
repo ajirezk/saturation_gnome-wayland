@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Author: ajirez
+# Author: ajirezk
 set -euo pipefail
 
 if [ -t 1 ] && [ "${NO_COLOR:-}" = "" ]; then
@@ -15,10 +15,10 @@ skip() { printf "  %s·%s %s%s%s\n" "$C_DIM" "$C_RST" "$C_DIM" "$1" "$C_RST"; }
 
 trap 'printf "\n%s%s ✗ Uninstall failed%s at line %d\n\n" "$C_R" "$C_BOLD" "$C_RST" "$LINENO" >&2; exit 1' ERR
 
-printf "\n%s%s┌─────────────────────────────────────────────┐%s\n" "$C_M" "$C_BOLD" "$C_RST"
-printf "%s%s│%s   %sgnome-saturation%s — uninstall  by ajirez   %s%s│%s\n" \
+printf "\n%s%s┌──────────────────────────────────────────────┐%s\n" "$C_M" "$C_BOLD" "$C_RST"
+printf "%s%s│%s   %sgnome-saturation%s — uninstall  by ajirezk   %s%s│%s\n" \
     "$C_M" "$C_BOLD" "$C_RST" "$C_BOLD" "$C_RST" "$C_M$C_BOLD" "" "$C_RST"
-printf "%s%s└─────────────────────────────────────────────┘%s\n\n" "$C_M" "$C_BOLD" "$C_RST"
+printf "%s%s└──────────────────────────────────────────────┘%s\n\n" "$C_M" "$C_BOLD" "$C_RST"
 
 removed=0
 
@@ -42,6 +42,6 @@ trap - ERR
 if [ "$removed" -eq 0 ]; then
     printf "\n%s! Nothing to remove%s — gnome-saturation was not installed.\n\n" "$C_Y$C_BOLD" "$C_RST"
 else
-    printf "\n%s%s ✓ Uninstalled%s — log out and log back in to drop the hook.\n\n" \
+    printf "\n%s%s ✓ Uninstalled%s — reboot the computer to drop the hook.\n\n" \
         "$C_G" "$C_BOLD" "$C_RST"
 fi

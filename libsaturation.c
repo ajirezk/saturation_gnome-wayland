@@ -2,7 +2,7 @@
 // into every drmModeAtomicCommit() call performed by the host process
 // (typically gnome-shell / Mutter), bypassing the Wayland EACCES wall.
 //
-// Author: ajirez
+// Author: ajirezk
 //
 // Build:
 //   gcc -O2 -fPIC -shared libsaturation.c -o libsaturation.so \

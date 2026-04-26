@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # saturation — change global GNOME Wayland saturation value.
-# Author: ajirez
+# Author: ajirezk
 #
 # Usage:
 #   saturation              # show current value
@@ -10,7 +10,7 @@
 #   saturation 0            # grayscale
 #   saturation 1.8          # decimal form also accepted
 #
-# After changing the value: log out and log back in to apply.
+# After changing the value: reboot the computer to apply.
 
 set -euo pipefail
 
@@ -66,4 +66,4 @@ mv "$tmp" "$CONF"
 systemctl --user daemon-reload
 
 ok "saturation set to ${C_BOLD}${value}${C_RST}"
-warn "log out and log back in to apply"
+warn "reboot the computer to apply"

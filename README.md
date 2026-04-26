@@ -1,6 +1,6 @@
 # saturation_gnome-wayland
 
-**Author:** ajirez
+**Author:** ajirezk
 
 Global color saturation control for **GNOME on Wayland with AMD GPU**.
 
@@ -58,10 +58,19 @@ This bypasses the DRM master restriction because the code runs inside the compos
 ## Installation
 
 ```bash
-git clone https://github.com/ajirez/saturation_gnome-wayland.git
+git clone https://github.com/ajirezk/saturation_gnome-wayland.git
 cd saturation_gnome-wayland
+chmod +x install.sh uninstall.sh saturation
 ./install.sh 180
 ```
+
+> ⚠️ **The `chmod +x` step is required.** Without it the scripts will fail with
+> `Permission denied` and **the saturation will not change**. Run all three
+> commands above in order.
+>
+> ⚠️ **Do NOT use `sudo`.** The installer writes to your own `$HOME`
+> (`~/.local/bin`, `~/.config/systemd/user/`) and uses `systemctl --user`.
+> Running with `sudo` puts everything in `/root` and breaks the whole setup.
 
 The argument is the saturation level as a percentage:
 
@@ -87,9 +96,16 @@ What `install.sh` does:
 > - bash / zsh: `export PATH="$HOME/.local/bin:$PATH"` in `~/.bashrc` / `~/.zshrc`
 > - fish: `fish_add_path ~/.local/bin`
 
-**After installing, log out and log back in** (full GNOME session restart — not
-`Ctrl+Alt+Backspace`, not a Mutter restart). `LD_PRELOAD` only takes effect when
-`gnome-shell` is started fresh by systemd.
+### After installing — REBOOT the computer
+
+```bash
+reboot
+```
+
+A full reboot is the most reliable way to apply the change. The `LD_PRELOAD`
+hook only attaches to a fresh `gnome-shell` process, and rebooting guarantees
+that. (A full GNOME logout / login also works, but reboot is bullet-proof —
+just do `reboot`.) Without a reboot the saturation **will not change**.
 
 ## Changing the saturation later
 
@@ -104,8 +120,9 @@ saturation 0            # grayscale
 saturation 1.8          # decimal form also accepted
 ```
 
-Each change requires a logout / login cycle (an `LD_PRELOAD` requirement, not a
-limitation of this tool).
+Each change requires a **reboot** to take effect (`reboot` in the terminal).
+This is an `LD_PRELOAD` requirement — the hook only re-reads its value when
+`gnome-shell` starts fresh.
 
 ## Verifying it works
 
@@ -124,7 +141,7 @@ You should see lines like `init saturation=…`, a few `inactive, skipping`, one
 
 Removes the `.so`, the `saturation` command, and the systemd drop-in.
 
-## Recovery if you get a black screen after login
+## Recovery if you get a black screen after reboot
 
 This shouldn't happen with the current code, but if a future change breaks something:
 
@@ -148,4 +165,4 @@ The `.so` file by itself is harmless without the systemd wiring.
 
 ## License
 
-MIT, © 2026 ajirez. See `LICENSE`.
+MIT, © 2026 ajirezk. See `LICENSE`.
