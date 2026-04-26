@@ -1,4 +1,4 @@
-# gnome-saturation
+# saturation_gnome-wayland
 
 **Author:** ajirez
 
@@ -58,8 +58,8 @@ This bypasses the DRM master restriction because the code runs inside the compos
 ## Installation
 
 ```bash
-git clone https://github.com/ajirez/gnome-saturation.git
-cd gnome-saturation
+git clone https://github.com/ajirez/saturation_gnome-wayland.git
+cd saturation_gnome-wayland
 ./install.sh 180
 ```
 
